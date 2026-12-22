@@ -2,8 +2,6 @@
 export const BALANCE = {
   modelCostGrowth: 1.16,
   serverCostGrowth: 1.2,
-  /** Share of the current price you get back for retiring a model. */
-  retireRefund: 0.5,
 
   /** Owning this many copies doubles that model's output, each time. */
   milestones: [10, 25, 50, 100, 200, 300, 400, 500],

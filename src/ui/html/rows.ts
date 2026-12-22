@@ -69,7 +69,7 @@ export function modelRow(client: GameClient, buy: Buyer) {
           fill.style.transform = `scaleX(${done})`;
           setText(goal, `×${m.milestone.mult} at ${m.milestone.at}`);
         }
-        setAttr(retire, 'title', `Frees ${formatMemory(m.vram)} and returns ${formatNumber(m.refund)} tokens`);
+        setAttr(retire, 'title', `Frees ${formatMemory(m.vram)}. You do not get the tokens back.`);
         setAttr(retire, 'aria-label', `Retire one ${m.name}`);
         cta.updateQuote(m.buy, [`+${formatNumber(m.gain, 1)} tok/s`, formatMemory(m.vram * m.buy.quantity)]);
       },

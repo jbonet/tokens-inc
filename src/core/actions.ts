@@ -1,6 +1,6 @@
 import { BALANCE } from './balance.ts';
 import { MODEL, PROVIDER, SERVER, SLIDE, UPGRADE } from './content/index.ts';
-import { clickValue, hypeFor, modifiers, quoteModel, quoteServer, retireRefund } from './economy.ts';
+import { clickValue, hypeFor, modifiers, quoteModel, quoteServer } from './economy.ts';
 import { earn, resolveEvent } from './events.ts';
 import { addLog, createState } from './state.ts';
 import type { Action, GameState, Quantity } from './types.ts';
@@ -30,11 +30,9 @@ export function applyAction(state: GameState, action: Action): boolean {
     }
 
     case 'retireModel': {
-      const def = MODEL.get(action.id);
       const owned = state.models[action.id] ?? 0;
-      if (!def || owned === 0) return false;
-      state.tokens += retireRefund(state, m, def); // A refund is not income: no runTokens.
-      state.models[def.id] = owned - 1;
+      if (owned === 0) return false;
+      state.models[action.id] = owned - 1; // Frees its VRAM. The tokens are spent.
       return true;
     }
 

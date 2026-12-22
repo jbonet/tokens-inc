@@ -161,12 +161,6 @@ export function quoteServer(state: GameState, m: Modifiers, def: ServerDef, want
   return { quantity, cost, blocked: cost > state.tokens ? 'tokens' : null };
 }
 
-export function retireRefund(state: GameState, m: Modifiers, def: ModelDef): number {
-  const owned = state.models[def.id] ?? 0;
-  if (owned === 0) return 0;
-  return def.cost * m.modelCost * BALANCE.modelCostGrowth ** (owned - 1) * BALANCE.retireRefund;
-}
-
 // ------------------------------------------------------------------ pivot
 
 export function hypeFor(runTokens: number): number {

@@ -81,11 +81,13 @@ describe('buying', () => {
     expect(applyAction(state, { type: 'signProvider', id: 'metta' })).toBe(false);
   });
 
-  it('cannot make tokens by buying and retiring', () => {
+  it('frees VRAM when retiring a model, but returns no tokens', () => {
     const state = give(createState(), 1000);
     applyAction(state, { type: 'buyModel', id: 'markov', quantity: 5 });
+    const { tokens } = state;
     for (let i = 0; i < 5; i++) expect(applyAction(state, { type: 'retireModel', id: 'markov' })).toBe(true);
-    expect(state.tokens).toBeLessThan(1000);
+    expect(state.tokens).toBe(tokens);
+    expect(vramUsed(state, modifiers(state))).toBe(0);
     expect(applyAction(state, { type: 'retireModel', id: 'markov' })).toBe(false);
   });
 });

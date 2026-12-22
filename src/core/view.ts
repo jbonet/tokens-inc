@@ -5,7 +5,7 @@
 import { BALANCE } from './balance.ts';
 import { EVENT, MODELS, PROVIDERS, PROVIDER, SERVERS, SLIDES, UPGRADE, UPGRADES } from './content/index.ts';
 import {
-  clickValue, hypeFor, modelRate, modifiers, quoteModel, quoteServer, retireRefund,
+  clickValue, hypeFor, modelRate, modifiers, quoteModel, quoteServer,
   serverCapacity, steadyRate, temporaryMult, vramCapacity, vramNeed, vramUsed, type Quote,
 } from './economy.ts';
 import type { Automation, Buff, EventDef, GameState, LogEntry, Quantity } from './types.ts';
@@ -28,7 +28,6 @@ export interface ModelView {
   share: number;
   /** Progress to the next doubling, or null when all are reached. */
   milestone: { from: number; at: number; mult: number } | null;
-  refund: number;
 }
 
 export interface ServerView {
@@ -132,7 +131,6 @@ export function buildView(state: GameState, quantity: Quantity = 1, typingRate =
       milestone: next === undefined
         ? null
         : { from: BALANCE.milestones.filter((at) => at <= owned).at(-1) ?? 0, at: next, mult: BALANCE.milestoneMult },
-      refund: retireRefund(state, m, def),
     };
   });
 
