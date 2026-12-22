@@ -38,6 +38,18 @@ export function show(node: HTMLElement, visible: boolean): void {
   if (node.hidden === visible) node.hidden = !visible;
 }
 
+/** Copies what is in the box. The Clipboard API only exists on HTTPS and localhost. */
+export async function copyFrom(box: HTMLTextAreaElement): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(box.value);
+    return true;
+  } catch {
+    box.focus();
+    box.select();
+    return document.execCommand('copy');
+  }
+}
+
 export interface Row<T> {
   root: HTMLElement;
   update(item: T): void;

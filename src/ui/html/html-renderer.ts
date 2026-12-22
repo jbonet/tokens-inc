@@ -1,8 +1,8 @@
-import type { Automation, GameView, LogEntry, ModelView, OfflineReport, OwnedUpgradeView, ProviderView, Quantity, ServerView, SlideView, UpgradeView } from '../../core/index.ts';
+import type { Automation, GameView, LogView, ModelView, OfflineReport, OwnedUpgradeView, ProviderView, Quantity, ServerView, SlideView, UpgradeView } from '../../core/index.ts';
 import type { GameClient, Renderer } from '../renderer.ts';
 import { formatDuration, formatMemory, formatNumber } from '../shared/format.ts';
 import { openDialog, paragraph } from './dialogs.ts';
-import { button, el, KeyedList, setAttr, setEnabled, setText, show } from './dom.ts';
+import { button, copyFrom, el, KeyedList, setAttr, setEnabled, setText, show } from './dom.ts';
 import { modelRow, ownedUpgradeRow, providerRow, serverRow, slideRow, upgradeRow } from './rows.ts';
 import './style.css';
 import { TokenStream } from './token-stream.ts';
@@ -85,7 +85,7 @@ export class HtmlRenderer implements Renderer {
   private ownedUpgrades!: KeyedList<OwnedUpgradeView>;
   private providers!: KeyedList<ProviderView>;
   private slides!: KeyedList<SlideView>;
-  private log!: KeyedList<LogEntry>;
+  private log!: KeyedList<LogView>;
 
   // ---------------------------------------------------------------- build
 
@@ -402,10 +402,9 @@ export class HtmlRenderer implements Renderer {
       { label: 'Close' },
       {
         label: 'Copy code', primary: true, run: () => {
-          box.select();
-          const done = (text: string): void => setText(status, text);
-          if (!navigator.clipboard) done('The code is selected. Copy it with your keyboard.');
-          else navigator.clipboard.writeText(box.value).then(() => done('Copied.'), () => done('The code is selected. Copy it with your keyboard.'));
+          void copyFrom(box).then((ok) => setText(status, ok
+            ? 'Copied to your clipboard. Import it on any device to continue.'
+            : 'Your browser did not allow copying. The code is selected: press Ctrl+C or Cmd+C.'));
           return false;
         },
       },

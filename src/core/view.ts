@@ -8,7 +8,8 @@ import {
   clickValue, hypeFor, modelRate, modifiers, quoteModel, quoteServer,
   serverCapacity, steadyRate, temporaryMult, vramCapacity, vramNeed, vramUsed, type Quote,
 } from './economy.ts';
-import type { Automation, Buff, EventDef, GameState, LogEntry, Quantity } from './types.ts';
+import { buffOutcome, logText } from './refs.ts';
+import type { Automation, EventDef, GameState, Quantity } from './types.ts';
 import { modelVisible, providerVisible, serverVisible, upgradeVisible } from './visibility.ts';
 
 export interface ModelView {
@@ -74,6 +75,17 @@ export interface SlideView {
   affordable: boolean;
 }
 
+export interface BuffView {
+  label: string;
+  mult: number;
+  remaining: number;
+}
+
+export interface LogView {
+  id: number;
+  text: string;
+}
+
 export interface GameView {
   tokens: number;
   runTokens: number;
@@ -100,8 +112,8 @@ export interface GameView {
   pivot: { unlocked: boolean; gain: number; hype: number; unspent: number; bonus: number; count: number };
   slides: SlideView[];
   event: { def: EventDef; remaining: number } | null;
-  buffs: readonly Buff[];
-  log: readonly LogEntry[];
+  buffs: readonly BuffView[];
+  log: readonly LogView[];
   agi: boolean;
 }
 
@@ -204,8 +216,11 @@ export function buildView(state: GameState, quantity: Quantity = 1, typingRate =
       affordable: unspent >= def.cost,
     })),
     event: event ? { def: event, remaining: state.event!.remaining } : null,
-    buffs: state.buffs,
-    log: state.log,
+    buffs: state.buffs.flatMap(({ ref, remaining }) => {
+      const buff = buffOutcome(ref);
+      return buff ? [{ label: buff.label, mult: buff.mult, remaining }] : [];
+    }),
+    log: state.log.map(({ id, ref }) => ({ id, text: logText(ref) ?? '' })),
     agi: state.agi,
   };
 }

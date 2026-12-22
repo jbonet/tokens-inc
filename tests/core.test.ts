@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { applyAction } from '../src/core/actions.ts';
 import { BALANCE } from '../src/core/balance.ts';
 import { EVENTS, MODEL, MODELS, PROVIDER, PROVIDERS, SERVERS, SLIDES, STORY, UPGRADE, UPGRADES } from '../src/core/content/index.ts';
-import { affordable, bulkCost, hypeFor, modifiers, steadyRate, vramCapacity, vramUsed } from '../src/core/economy.ts';
+import { affordable, bulkCost, hypeFor, modifiers, steadyRate, temporaryMult, vramCapacity, vramUsed } from '../src/core/economy.ts';
 import { GameEngine } from '../src/core/engine.ts';
+import { allRefs, logText } from '../src/core/refs.ts';
 import { deserialize, serialize } from '../src/core/save.ts';
 import { advance, advanceOffline } from '../src/core/simulation.ts';
 import { createState } from '../src/core/state.ts';
@@ -197,7 +198,44 @@ describe('saves', () => {
     advance(state, 900);
     const copy = deserialize(serialize(state));
     expect(copy).toEqual({ ...state, log: copy.log, nextLogId: copy.nextLogId });
-    expect(copy.log.map((e) => e.text)).toEqual(state.log.map((e) => e.text));
+    expect(copy.log.map((e) => e.ref)).toEqual(state.log.map((e) => e.ref));
+  });
+
+  it('stores references, never texts', () => {
+    const state = give(createState(1), 1e6);
+    for (const def of EVENTS) {
+      def.choices.forEach((_, choice) => {
+        state.event = { id: def.id, remaining: 10 };
+        applyAction(state, { type: 'resolveEvent', choice });
+      });
+    }
+    advance(state, 1);
+    expect(state.log.length).toBeGreaterThan(10);
+    expect(state.buffs.length).toBeGreaterThan(0);
+    expect(serialize(state)).not.toContain(' '); // Every sentence and label has a space.
+  });
+
+  it('finds the text of every reference', () => {
+    const refs = [...allRefs(), 'pivot/12'];
+    expect(new Set(refs).size).toBe(refs.length);
+    for (const ref of refs) expect(logText(ref), ref).toBeTruthy();
+    for (const ref of ['', 'nope', 'story/nope', 'event/viral/nope', 'event/viral/ride/failed']) expect(logText(ref), ref).toBeUndefined();
+  });
+
+  it('reads version 1 saves, which stored texts', () => {
+    const state = deserialize(JSON.stringify({
+      version: 1, tokens: 7,
+      log: [
+        { id: 3, text: 'You predicted a token. It was a good token.' },
+        { id: 4, text: 'You pivot. The new company does exactly the same thing, with 31 more hype.' },
+        { id: 5, text: 'Someone found the test set in your weights. Output halved for 45 seconds.' },
+        { id: 6, text: 'Not in the game any more.' },
+      ],
+      buffs: [{ label: 'Viral demo', mult: 9999, remaining: 12 }],
+    }));
+    expect(state.log.map((e) => e.ref)).toEqual(['story/first', 'pivot/31', 'event/benchmark/cheat/failed']);
+    expect(state.buffs).toEqual([{ ref: 'event/viral/ride', remaining: 12 }]);
+    expect(temporaryMult(state)).toBe(4);
   });
 
   it('rejects things that are not saves', () => {

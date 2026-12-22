@@ -88,13 +88,18 @@ export type Outcome =
   | { kind: 'loseFraction'; fraction: number }
   | { kind: 'nothing' };
 
-export interface EventChoice {
-  label: string;
+export interface EventResult {
   outcome: Outcome;
   log: string;
+}
+
+export interface EventChoice extends EventResult {
+  /** Saved: do not rename. */
+  id: string;
+  label: string;
   /** With this probability the choice goes wrong and uses `failure` instead. */
   risk?: number;
-  failure?: { outcome: Outcome; log: string };
+  failure?: EventResult;
 }
 
 export interface EventDef {
@@ -119,17 +124,18 @@ export interface StoryDef {
 // ------------------------------------------------------------------ state
 
 export interface Buff {
-  label: string;
-  mult: number;
+  /** The event result that gave it (see refs.ts). */
+  ref: string;
   remaining: number;
 }
 
 export interface LogEntry {
   id: number;
-  text: string;
+  /** What happened (see refs.ts). The words are looked up when shown. */
+  ref: string;
 }
 
-/** Plain JSON. This is exactly what gets saved. */
+/** Plain JSON. save.ts stores it, minus what can be worked out again. */
 export interface GameState {
   version: number;
   rng: number;

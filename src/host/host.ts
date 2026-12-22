@@ -1,9 +1,12 @@
 /** Browser glue: real time, localStorage and page lifecycle. No game rules. */
 import { createState, GameEngine } from '../core/index.ts';
+import { seal, unseal } from './save-code.ts';
 import type { GameClient, Renderer } from '../ui/renderer.ts';
 
-const SAVE_KEY = 'ai-idle-inc/save';
-const BROKEN_KEY = 'ai-idle-inc/broken-save';
+const SAVE_KEY = 'tokens-inc/save';
+const BROKEN_KEY = 'tokens-inc/broken-save';
+/** Saves were plain JSON under this key before they were sealed. */
+const OLD_SAVE_KEY = 'ai-idle-inc/save';
 const TICK_MS = 50;
 const AUTOSAVE_MS = 10_000;
 /** A longer gap (closed laptop, frozen tab) counts as being away. */
@@ -16,7 +19,13 @@ interface SaveFile {
 
 const newSeed = (): number => Math.floor(Math.random() * 2 ** 32);
 
-function read(text: string): SaveFile {
+function read(code: string): SaveFile {
+  const text = unseal(code);
+  const split = text.indexOf('\n');
+  return { savedAt: Number(text.slice(0, split)), game: text.slice(split + 1) };
+}
+
+function readOld(text: string): SaveFile {
   const file = JSON.parse(text) as Partial<SaveFile> | null;
   if (typeof file?.game !== 'string' || typeof file.savedAt !== 'number') throw new Error('Not a save file.');
   return { game: file.game, savedAt: file.savedAt };
@@ -30,6 +39,9 @@ const storage = {
   set(key: string, value: string): void {
     try { localStorage.setItem(key, value); } catch { /* Playing without saves. */ }
   },
+  remove(key: string): void {
+    try { localStorage.removeItem(key); } catch { /* Nothing to remove. */ }
+  },
 };
 
 export function start(root: HTMLElement, renderer: Renderer): void {
@@ -38,7 +50,7 @@ export function start(root: HTMLElement, renderer: Renderer): void {
   let lastSave = 0;
   let running = true;
 
-  const pack = (): string => JSON.stringify({ savedAt: Date.now(), game: engine.save() } satisfies SaveFile);
+  const pack = (): string => seal(`${Date.now()}\n${engine.save()}`);
   const save = (): void => {
     if (!running) return;
     storage.set(SAVE_KEY, pack());
@@ -48,11 +60,10 @@ export function start(root: HTMLElement, renderer: Renderer): void {
   const client: GameClient = {
     dispatch: (action) => running && engine.dispatch(action),
     view: (quantity) => engine.view(quantity),
-    exportSave: () => btoa(String.fromCharCode(...new TextEncoder().encode(pack()))),
+    exportSave: () => pack(),
     importSave(text) {
       try {
-        const bytes = Uint8Array.from(atob(text.trim()), (c) => c.charCodeAt(0));
-        engine.load(read(new TextDecoder().decode(bytes)).game);
+        engine.load(read(text).game);
       } catch {
         return false;
       }
@@ -72,10 +83,11 @@ export function start(root: HTMLElement, renderer: Renderer): void {
     if (report.tokens >= 1) renderer.welcomeBack(report);
   };
 
-  const stored = storage.get(SAVE_KEY);
+  const sealed = storage.get(SAVE_KEY);
+  const stored = sealed ?? storage.get(OLD_SAVE_KEY);
   if (stored !== null) {
     try {
-      const file = read(stored);
+      const file = sealed === null ? readOld(stored) : read(sealed);
       engine.load(file.game);
       const seconds = (Date.now() - file.savedAt) / 1000;
       if (seconds > AWAY_SECONDS) away(seconds);
@@ -87,6 +99,8 @@ export function start(root: HTMLElement, renderer: Renderer): void {
     }
   }
   save(); // Also tells other tabs that this one took over.
+  // Drop the old save only once the new one is really there.
+  if (storage.get(SAVE_KEY) !== null) storage.remove(OLD_SAVE_KEY);
 
   const timer = setInterval(() => {
     const now = Date.now();

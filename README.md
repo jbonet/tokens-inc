@@ -26,6 +26,7 @@ src/core/      The game. Pure TypeScript: no DOM, clock or storage.
   balance.ts   Every other tuning number.
   engine.ts    GameEngine: advance, dispatch, view, save, load.
 src/host/      Browser glue: real time, localStorage, tabs, offline progress.
+  save-code.ts Seals saves so they cannot be read or edited by hand.
 src/ui/
   renderer.ts  The interface every UI implements.
   html/        The current UI: plain HTML, no framework.

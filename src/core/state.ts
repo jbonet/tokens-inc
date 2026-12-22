@@ -1,8 +1,9 @@
 import { BALANCE } from './balance.ts';
 import { STORY } from './content/index.ts';
+import { storyRef } from './refs.ts';
 import type { GameState, Requirement } from './types.ts';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export function createState(seed = 1): GameState {
   return {
@@ -34,8 +35,9 @@ export function createState(seed = 1): GameState {
   };
 }
 
-export function addLog(state: GameState, text: string): void {
-  state.log.push({ id: state.nextLogId++, text });
+/** `ref` says what happened: see refs.ts. */
+export function addLog(state: GameState, ref: string): void {
+  state.log.push({ id: state.nextLogId++, ref });
   if (state.log.length > BALANCE.logSize) state.log.splice(0, state.log.length - BALANCE.logSize);
 }
 
@@ -53,7 +55,7 @@ export function tellStory(state: GameState): void {
   for (const beat of STORY) {
     if (!state.story.includes(beat.id) && meets(state, beat.requires)) {
       state.story.push(beat.id);
-      addLog(state, beat.text);
+      addLog(state, storyRef(beat.id));
     }
   }
 }

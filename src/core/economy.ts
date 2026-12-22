@@ -1,6 +1,7 @@
 /** Pure maths over the state: what things produce, need and cost. */
 import { BALANCE } from './balance.ts';
 import { BASE_CAPACITY, EVENT, MODELS, PROVIDER, SERVERS, SLIDE, UPGRADE } from './content/index.ts';
+import { buffOutcome } from './refs.ts';
 import type { Effect, Feature, GameState, ModelDef, Quantity, ServerDef } from './types.ts';
 
 export interface Modifiers {
@@ -89,7 +90,7 @@ export function steadyRate(state: GameState, m: Modifiers): number {
 /** Product of buffs and of the open incident, if any. */
 export function temporaryMult(state: GameState): number {
   const incident = state.event ? (EVENT.get(state.event.id)?.whileActive ?? 1) : 1;
-  return state.buffs.reduce((mult, b) => mult * b.mult, incident);
+  return state.buffs.reduce((mult, b) => mult * (buffOutcome(b.ref)?.mult ?? 1), incident);
 }
 
 export function clickValue(state: GameState, m: Modifiers): number {

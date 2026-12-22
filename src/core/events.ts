@@ -1,6 +1,7 @@
 import { BALANCE } from './balance.ts';
 import { EVENT, EVENTS } from './content/index.ts';
 import { steadyRate, type Modifiers } from './economy.ts';
+import { choiceRef, expiredRef } from './refs.ts';
 import { random } from './rng.ts';
 import { addLog } from './state.ts';
 import type { EventDef, GameState, Outcome } from './types.ts';
@@ -21,9 +22,8 @@ export function stepEvents(state: GameState, m: Modifiers, dt: number): void {
   if (state.event) {
     state.event.remaining -= dt;
     if (state.event.remaining <= 0) {
-      const def = EVENT.get(state.event.id);
+      addLog(state, expiredRef(state.event.id));
       state.event = null;
-      if (def) addLog(state, def.expireLog);
     }
     return; // One thing at a time.
   }
@@ -47,20 +47,21 @@ function start(state: GameState, type: EventDef['type']): void {
 }
 
 export function resolveEvent(state: GameState, m: Modifiers, choiceIndex: number): boolean {
-  const choice = state.event && EVENT.get(state.event.id)?.choices[choiceIndex];
-  if (!choice) return false;
+  const def = state.event && EVENT.get(state.event.id);
+  const choice = def?.choices[choiceIndex];
+  if (!def || !choice) return false;
   state.event = null;
   const failed = choice.failure !== undefined && random(state) < (choice.risk ?? 0);
-  const result = failed ? choice.failure! : choice;
-  applyOutcome(state, m, result.outcome);
-  addLog(state, result.log);
+  const ref = choiceRef(def.id, choice.id, failed);
+  applyOutcome(state, m, (failed ? choice.failure! : choice).outcome, ref);
+  addLog(state, ref);
   return true;
 }
 
-function applyOutcome(state: GameState, m: Modifiers, outcome: Outcome): void {
+function applyOutcome(state: GameState, m: Modifiers, outcome: Outcome, ref: string): void {
   switch (outcome.kind) {
     case 'buff':
-      state.buffs.push({ label: outcome.label, mult: outcome.mult, remaining: outcome.seconds });
+      state.buffs.push({ ref, remaining: outcome.seconds });
       break;
     case 'grant':
       earn(state, Math.max(BALANCE.minGrant, steadyRate(state, m) * outcome.seconds));

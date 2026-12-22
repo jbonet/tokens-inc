@@ -2,6 +2,7 @@ import { BALANCE } from './balance.ts';
 import { MODEL, PROVIDER, SERVER, SLIDE, UPGRADE } from './content/index.ts';
 import { clickValue, hypeFor, modifiers, quoteModel, quoteServer } from './economy.ts';
 import { earn, resolveEvent } from './events.ts';
+import { AGI_REF, pivotRef } from './refs.ts';
 import { addLog, createState } from './state.ts';
 import type { Action, GameState, Quantity } from './types.ts';
 import { modelVisible, providerVisible, serverVisible, upgradeVisible } from './visibility.ts';
@@ -53,7 +54,7 @@ export function applyAction(state: GameState, action: Action): boolean {
       state.upgrades.push(def.id);
       if (def.effects.some((e) => e.kind === 'feature' && e.feature === 'agi')) {
         state.agi = true;
-        addLog(state, 'You declare AGI. The models agree with you. They always agree with you.');
+        addLog(state, AGI_REF);
       }
       return true;
     }
@@ -116,6 +117,6 @@ function pivot(state: GameState): boolean {
   };
   Object.assign(state, createState(state.rng), kept);
   state.tokens = modifiers(state).startTokens;
-  addLog(state, `You pivot. The new company does exactly the same thing, with ${gained} more hype.`);
+  addLog(state, pivotRef(gained));
   return true;
 }

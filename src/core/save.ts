@@ -1,21 +1,33 @@
 import { BALANCE } from './balance.ts';
 import { EVENT, MODEL, PROVIDER, SERVER, SLIDE, STORY, UPGRADE } from './content/index.ts';
+import { allRefs, buffOutcome, logText, pivotRef } from './refs.ts';
 import { createState, SAVE_VERSION } from './state.ts';
 import type { GameState } from './types.ts';
 
 export function serialize(state: GameState): string {
-  return JSON.stringify(state);
+  // References only: no texts, and nothing that deserialize() can work out.
+  return JSON.stringify({
+    ...state,
+    log: state.log.map((entry) => entry.ref),
+    nextLogId: undefined,
+    hypeSpent: undefined,
+  });
 }
 
 /**
  * Reads a save. Throws if it is not one. Missing fields get their defaults and
  * unknown content ids are dropped, so content can be renamed between versions.
- * When the format changes: bump SAVE_VERSION and convert `raw` here.
+ * When the format changes: bump SAVE_VERSION and convert older saves here.
  */
 export function deserialize(json: string): GameState {
-  const raw: unknown = JSON.parse(json);
+  let raw: unknown = JSON.parse(json);
   if (!isRecord(raw) || typeof raw.version !== 'number') throw new Error('This is not a Tokens, Inc. save.');
   if (raw.version > SAVE_VERSION) throw new Error('This save comes from a newer version of the game.');
+  if (raw.version < 2) raw = textsToRefs(raw);
+  return clean(raw as Record<string, unknown>);
+}
+
+function clean(raw: Record<string, unknown>): GameState {
 
   const base = createState();
   const num = (key: keyof GameState, max = Infinity): number => {
@@ -38,9 +50,9 @@ export function deserialize(json: string): GameState {
   const automation = isRecord(raw.automation) ? raw.automation : {};
   const event = isRecord(raw.event) ? raw.event : null;
   const log = (Array.isArray(raw.log) ? raw.log : [])
-    .filter((e): e is Record<string, unknown> => isRecord(e) && typeof e.text === 'string')
+    .filter((ref): ref is string => typeof ref === 'string' && logText(ref) !== undefined)
     .slice(-BALANCE.logSize)
-    .map((e, i) => ({ id: i + 1, text: e.text as string }));
+    .map((ref, i) => ({ id: i + 1, ref }));
 
   return {
     version: SAVE_VERSION,
@@ -69,13 +81,29 @@ export function deserialize(json: string): GameState {
     nextOpportunity: num('nextOpportunity'),
     nextIncident: num('nextIncident'),
     buffs: (Array.isArray(raw.buffs) ? raw.buffs : []).flatMap((b) =>
-      isRecord(b) && typeof b.label === 'string' && typeof b.mult === 'number' && typeof b.remaining === 'number'
-        ? [{ label: b.label, mult: b.mult, remaining: b.remaining }]
+      isRecord(b) && typeof b.ref === 'string' && buffOutcome(b.ref) && typeof b.remaining === 'number'
+        ? [{ ref: b.ref, remaining: b.remaining }]
         : [],
     ),
     story: ids('story', (id) => STORY.some((s) => s.id === id)),
     log,
     nextLogId: log.length + 1,
+  };
+}
+
+/** Version 1 stored the log sentences and the label of each buff. */
+function textsToRefs(raw: Record<string, unknown>): Record<string, unknown> {
+  const refs = allRefs();
+  const find = (match: (ref: string) => boolean): string[] => refs.filter(match).slice(0, 1);
+  const items = (value: unknown): Record<string, unknown>[] => (Array.isArray(value) ? value.filter(isRecord) : []);
+  return {
+    ...raw,
+    log: items(raw.log).flatMap(({ text }) => {
+      const hype = typeof text === 'string' && /^You pivot\..* (\d+) more hype\.$/.exec(text);
+      return hype ? [pivotRef(Number(hype[1]))] : find((ref) => logText(ref) === text);
+    }),
+    buffs: items(raw.buffs).flatMap(({ label, remaining }) =>
+      find((ref) => buffOutcome(ref)?.label === label).map((ref) => ({ ref, remaining }))),
   };
 }
 
