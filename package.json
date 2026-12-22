@@ -1,0 +1,27 @@
+{
+  "name": "tokens-inc",
+  "private": true,
+  "version": "0.1.0",
+  "description": "An incremental game about generating tokens.",
+  "license": "GPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jbonet/tokens-inc.git"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p src/core/tsconfig.json && tsc -p tsconfig.json",
+    "test": "vitest run",
+    "sim": "vite-node tools/simulate.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vite-node": "^6.0.0",
+    "vitest": "^5.1.2"
+  }
+}

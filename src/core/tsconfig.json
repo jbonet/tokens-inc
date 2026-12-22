@@ -1,0 +1,8 @@
+{
+  // The core compiles WITHOUT the DOM lib and without Node types. If someone
+  // reaches for `document`, `window`, `localStorage` or `Date.now()`-style host
+  // glue that needs them, this config fails the build.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "lib": ["ES2023"], "types": [] },
+  "include": ["./**/*.ts"]
+}
