@@ -5,7 +5,7 @@
 import { BALANCE } from './balance.ts';
 import { EVENT, MODELS, PROVIDERS, PROVIDER, SERVERS, SLIDES, UPGRADE, UPGRADES } from './content/index.ts';
 import {
-  clickValue, hypeFor, milestoneMult, modelRate, modifiers, quoteModel, quoteServer, retireRefund,
+  clickValue, hypeFor, modelRate, modifiers, quoteModel, quoteServer, retireRefund,
   serverCapacity, steadyRate, temporaryMult, vramCapacity, vramNeed, vramUsed, type Quote,
 } from './economy.ts';
 import type { Automation, Buff, EventDef, GameState, LogEntry, Quantity } from './types.ts';
@@ -22,8 +22,8 @@ export interface ModelView {
   vram: number;
   /** tok/s of the whole line. */
   output: number;
-  /** tok/s the next instance is worth, ignoring milestones. */
-  outputEach: number;
+  /** tok/s that `buy` adds, reaching a milestone included. */
+  gain: number;
   /** 0–1, part of the total output. */
   share: number;
   /** Progress to the next doubling, or null when all are reached. */
@@ -116,6 +116,7 @@ export function buildView(state: GameState, quantity: Quantity = 1, typingRate =
   const models = MODELS.filter((def) => modelVisible(state, def)).map((def): ModelView => {
     const owned = state.models[def.id] ?? 0;
     const output = modelRate(state, m, def);
+    const buy = quoteModel(state, m, def, quantity);
     const next = BALANCE.milestones.find((at) => at > owned);
     return {
       id: def.id,
@@ -123,10 +124,10 @@ export function buildView(state: GameState, quantity: Quantity = 1, typingRate =
       provider: { id: def.provider, name: PROVIDER.get(def.provider)!.name },
       tagline: def.tagline,
       owned,
-      buy: quoteModel(state, m, def, quantity),
+      buy,
       vram: vramNeed(m, def),
       output: output * temporary,
-      outputEach: def.output * milestoneMult(owned) * (m.modelOutput[def.id] ?? 1) * m.output * temporary,
+      gain: (modelRate(state, m, def, owned + buy.quantity) - output) * temporary,
       share: steady > 0 ? output / steady : 0,
       milestone: next === undefined
         ? null

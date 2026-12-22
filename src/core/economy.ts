@@ -75,9 +75,8 @@ export function milestoneMult(count: number): number {
   return BALANCE.milestoneMult ** BALANCE.milestones.filter((at) => count >= at).length;
 }
 
-/** Steady output of one model line, without temporary effects. */
-export function modelRate(state: GameState, m: Modifiers, def: ModelDef): number {
-  const count = state.models[def.id] ?? 0;
+/** Steady output of `count` copies of a model, without temporary effects. */
+export function modelRate(state: GameState, m: Modifiers, def: ModelDef, count = state.models[def.id] ?? 0): number {
   if (count === 0) return 0;
   return def.output * count * milestoneMult(count) * (m.modelOutput[def.id] ?? 1) * m.output;
 }

@@ -238,6 +238,22 @@ describe('upgrades', () => {
   });
 });
 
+describe('model view', () => {
+  it('says exactly what a purchase adds, milestones included', () => {
+    const state = createState();
+    state.models = { markov: 8 };
+    state.servers = { gamingpc: 5 };
+    state.upgrades = ['markov-1'];
+    state.tokens = 1e6;
+    const game = new GameEngine(state);
+    for (const quantity of [1, 1, 10] as const) { // 8 → 9, 9 → 10 (doubles), 10 → 20
+      const { rate, models } = game.view(quantity);
+      expect(game.dispatch({ type: 'buyModel', id: 'markov', quantity })).toBe(true);
+      expect(game.view().rate - rate).toBeCloseTo(models[0]!.gain);
+    }
+  });
+});
+
 describe('engine', () => {
   it('counts typing in the rate, and drops back when you stop', () => {
     const state = createState();
